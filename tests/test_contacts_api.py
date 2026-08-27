@@ -144,3 +144,25 @@ def test_delete_contact(client, payload):
 def test_root_lists_entrypoints(client):
     body = client.get("/").json()
     assert body["contacts"] == BASE
+
+def test_photo_round_trip_and_put_preserves_it(client, payload):
+    photo = "data:image/png;base64,aGVsbG8="
+
+    created = client.post(BASE, json={**payload, "photo": photo})
+    assert created.status_code == 201
+
+    contact_id = created.json()["id"]
+    assert created.json()["photo"] == photo
+
+    response = client.put(
+        f"{BASE}/{contact_id}",
+        json={
+            **payload,
+            "job_title": "Updated title",
+            "photo": photo,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["photo"] == photo
+    assert response.json()["job_title"] == "Updated title"
